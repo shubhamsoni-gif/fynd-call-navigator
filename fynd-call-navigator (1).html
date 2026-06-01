@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fynd — Live Call Navigator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0b;
+  --bg2: #111113;
+  --bg3: #18181c;
+  --bg4: #1e1e24;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8e8ea;
+  --text2: #8a8a94;
+  --text3: #555560;
+  --accent: #6c63ff;
+  --accent2: #4ade80;
+  --accent3: #fb923c;
+  --accent4: #a78bfa;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --pill-cx: #6c63ff;
+  --pill-ops: #4ade80;
+  --pill-content: #fb923c;
+  --pill-instore: #a78bfa;
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* LAYOUT */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow-y: auto;
+}
+
+.main {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 32px;
+}
+
+/* SIDEBAR */
+.logo {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.logo-sub {
+  font-size: 11px;
+  color: var(--text3);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-top: 2px;
+  font-family: 'DM Mono', monospace;
+}
+
+.nav-section {
+  padding: 16px 12px 8px;
+}
+.nav-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text3);
+  padding: 0 8px;
+  margin-bottom: 6px;
+  font-family: 'DM Mono', monospace;
+}
+
+.nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: var(--radius);
+  border: none;
+  background: transparent;
+  color: var(--text2);
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+.nav-btn:hover { background: var(--bg3); color: var(--text); }
+.nav-btn.active { background: var(--bg4); color: var(--text); }
+.nav-btn .dot {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+
+.nav-divider { height: 1px; background: var(--border); margin: 8px 12px; }
+
+.live-badge {
+  margin: 12px 12px 16px;
+  padding: 8px 12px;
+  background: rgba(74,222,128,0.08);
+  border: 1px solid rgba(74,222,128,0.2);
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent2);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.live-text { font-size: 12px; color: var(--accent2); font-weight: 500; }
+
+/* MODULE PILLS in sidebar */
+.mod-pills { padding: 4px 12px 12px; }
+.mod-pill {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; border-radius: var(--radius);
+  cursor: pointer; margin-bottom: 3px;
+  border: 1px solid transparent;
+  transition: all .15s;
+  font-size: 12px; font-weight: 500; color: var(--text2);
+}
+.mod-pill:hover { background: var(--bg3); }
+.mod-pill.on { background: var(--bg4); border-color: var(--border2); color: var(--text); }
+.mod-pill .mpd { width: 7px; height: 7px; border-radius: 50%; }
+
+/* MAIN CONTENT */
+.page { display: none; }
+.page.active { display: block; }
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1.2;
+}
+.page-sub {
+  font-size: 13px;
+  color: var(--text2);
+  margin-top: 4px;
+  font-weight: 400;
+}
+.timer-badge {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  font-family: 'DM Mono', monospace;
+  font-size: 20px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.timer-badge.running { color: var(--accent2); border-color: rgba(74,222,128,0.3); }
+
+/* STAGE CARDS */
+.stage {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 10px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.stage.open { border-color: var(--border2); }
+
+.stage-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+.stage-head:hover { background: var(--bg3); }
+
+.snum {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  background: var(--bg4); color: var(--text3);
+  border: 1px solid var(--border);
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.snum.active { background: rgba(108,99,255,0.15); color: var(--accent); border-color: rgba(108,99,255,0.4); }
+.snum.done { background: rgba(74,222,128,0.1); color: var(--accent2); border-color: rgba(74,222,128,0.3); }
+
+.stage-title { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; }
+.stage-timing {
+  font-size: 11px; color: var(--text3);
+  font-family: 'DM Mono', monospace;
+  white-space: nowrap;
+}
+.chevron { color: var(--text3); transition: transform 0.2s; font-size: 16px; }
+.stage.open .chevron { transform: rotate(180deg); }
+
+.stage-body {
+  padding: 0 18px 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* SCRIPT BLOCKS */
+.lbl {
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text3); margin-top: 14px; margin-bottom: 6px;
+  font-family: 'DM Mono', monospace;
+}
+
+.script {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text);
+  font-style: italic;
+  margin-bottom: 8px;
+}
+.script .ph {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--accent4);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+}
+.script.ops-border { border-left-color: var(--accent2); }
+.script.content-border { border-left-color: var(--accent3); }
+.script.instore-border { border-left-color: var(--accent4); }
+
+.tip {
+  background: var(--bg4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+.tip strong { color: var(--text); font-weight: 600; }
+
+/* BRANCH GRID */
+.branch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.branch {
+  padding: 11px 13px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.branch:hover { border-color: var(--border2); background: var(--bg4); }
+.branch .bl { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; font-family: 'DM Mono', monospace; }
+.branch .bt { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+.branch .bs { font-size: 11px; color: var(--text2); line-height: 1.4; }
+.bl-cx { color: var(--accent); }
+.bl-ops { color: var(--accent2); }
+.bl-content { color: var(--accent3); }
+.bl-instore { color: var(--accent4); }
+.bl-yes { color: var(--accent2); }
+.bl-no { color: var(--danger); }
+.bl-maybe { color: var(--warn); }
+
+/* OPENER VARIANTS */
+.opener-acc {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+.opener-acc.open { border-color: rgba(108,99,255,0.4); }
+.opener-acc-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 14px; cursor: pointer; user-select: none;
+  transition: background 0.15s;
+}
+.opener-acc-head:hover { background: var(--bg4); }
+.opener-tag {
+  display: inline-block;
+  font-size: 10px; font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--bg4);
+  color: var(--text3);
+}
+.opener-acc.open .opener-tag { background: rgba(108,99,255,0.2); color: var(--accent4); }
+.opener-text { font-size: 13px; line-height: 1.75; font-style: italic; color: var(--text); }
+
+/* TIME VARIANTS */
+.time-grid {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px;
+}
+.time-chip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text2);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.time-chip:hover { border-color: var(--border2); color: var(--text); }
+.time-chip.selected { border-color: rgba(108,99,255,0.4); color: var(--accent4); background: rgba(108,99,255,0.06); }
+
+/* MODULE DETAIL */
+.mod-block { display: none; }
+.mod-block.active { display: block; }
+
+.mod-badge {
+  display: inline-block;
+  font-size: 10px; font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 3px 10px; border-radius: 999px;
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 10px;
+}
+.mb-cx { background: rgba(108,99,255,0.15); color: var(--accent); }
+.mb-ops { background: rgba(74,222,128,0.12); color: var(--accent2); }
+.mb-content { background: rgba(251,146,60,0.12); color: var(--accent3); }
+.mb-instore { background: rgba(167,139,250,0.12); color: var(--accent4); }
+
+/* OBJECTION HANDLES */
+.obj-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg3);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.obj-head {
+  padding: 11px 14px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text2);
+  transition: background 0.15s;
+  user-select: none;
+}
+.obj-head:hover { background: var(--bg4); }
+.obj-head span { color: var(--warn); font-family: 'DM Mono', monospace; font-size: 11px; }
+.obj-body {
+  display: none;
+  padding: 0 14px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--text2);
+  font-style: italic;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.obj-body.open { display: block; }
+.obj-pivot { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--bg4); border: 1px solid var(--border); font-size: 11px; color: var(--text3); font-style: normal; }
+
+/* DIVIDER */
+.divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+/* TAGS */
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 600;
+  font-family: 'DM Mono', monospace;
+  margin: 2px;
+}
+.tag-cx { background: rgba(108,99,255,0.15); color: var(--accent); }
+.tag-ops { background: rgba(74,222,128,0.1); color: var(--accent2); }
+.tag-content { background: rgba(251,146,60,0.12); color: var(--accent3); }
+.tag-instore { background: rgba(167,139,250,0.12); color: var(--accent4); }
+
+/* WHAT WE DO PAGE special */
+.overview-block {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  margin-bottom: 10px;
+}
+
+.rescue-item {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg3);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.rescue-head {
+  padding: 11px 14px; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center;
+  user-select: none; transition: background 0.15s;
+}
+.rescue-head:hover { background: var(--bg4); }
+.rescue-title { font-size: 12px; font-weight: 600; color: var(--text2); }
+.rescue-num { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); }
+.rescue-body { display: none; padding: 0 14px 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.rescue-body.open { display: block; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+/* NOTE STRIP */
+.note-strip {
+  background: rgba(251,191,36,0.07);
+  border: 1px solid rgba(251,191,36,0.2);
+  border-radius: var(--radius);
+  padding: 9px 14px;
+  font-size: 12px;
+  color: var(--warn);
+  margin-bottom: 8px;
+}
+
+@media (max-width: 700px) {
+  .sidebar { width: 56px; min-width: 56px; }
+  .sidebar .logo-name, .sidebar .logo-sub, .sidebar .nav-label,
+  .sidebar .nav-btn span, .sidebar .mod-pills, .sidebar .live-text,
+  .sidebar .live-badge span:last-child { display: none; }
+  .nav-btn { justify-content: center; padding: 10px; }
+  .live-badge { justify-content: center; padding: 8px; }
+  .main { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-name">Fynd</div>
+      <div class="logo-sub">Call Navigator</div>
+    </div>
+
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span class="live-text">Live call mode</span>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Flows</div>
+      <button class="nav-btn active" onclick="showPage('outbound')" id="nb-outbound">
+        <div class="dot" style="background:var(--accent)"></div>
+        <span>Outbound pitch</span>
+      </button>
+      <button class="nav-btn" onclick="showPage('inbound')" id="nb-inbound">
+        <div class="dot" style="background:var(--accent3)"></div>
+        <span>What do you do?</span>
+      </button>
+    </div>
+
+    <div class="nav-divider"></div>
+
+    <div class="nav-section">
+      <div class="nav-label">Module</div>
+    </div>
+    <div class="mod-pills">
+      <div class="mod-pill on" id="mp-cx" onclick="setMod('cx')">
+        <div class="mpd" style="background:var(--pill-cx)"></div>
+        CX & conversion
+      </div>
+      <div class="mod-pill" id="mp-ops" onclick="setMod('ops')">
+        <div class="mpd" style="background:var(--pill-ops)"></div>
+        Operations
+      </div>
+      <div class="mod-pill" id="mp-content" onclick="setMod('content')">
+        <div class="mpd" style="background:var(--pill-content)"></div>
+        Content
+      </div>
+      <div class="mod-pill" id="mp-instore" onclick="setMod('instore')">
+        <div class="mpd" style="background:var(--pill-instore)"></div>
+        In-store
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ===================== OUTBOUND PAGE ===================== -->
+    <div class="page active" id="page-outbound">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Outbound pitch flow</div>
+          <div class="page-sub">Use when you initiate the call. Follow stages in order.</div>
+        </div>
+        <div class="timer-badge" id="timer" onclick="toggleTimer()">0:00</div>
+      </div>
+
+      <!-- Stage 1: Opening -->
+      <div class="stage open" id="os1">
+        <div class="stage-head" onclick="togStage('os1')">
+          <div class="snum active" id="on1">1</div>
+          <div class="stage-title">Opening — good time + intro</div>
+          <div class="stage-timing">0:00 – 0:30</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ob1">
+          <div class="lbl">Good time line — pick one</div>
+          <div class="time-grid" id="time-chips">
+            <div class="time-chip" onclick="selTime(this)">"Is this a good time to speak for 2 minutes?"</div>
+            <div class="time-chip" onclick="selTime(this)">"Have I caught you at a decent time?"</div>
+            <div class="time-chip" onclick="selTime(this)">"I will keep this very brief. Do you have 2 minutes?"</div>
+            <div class="time-chip" onclick="selTime(this)">"Hope I have not caught you in the middle of something."</div>
+            <div class="time-chip" onclick="selTime(this)">"Is now an okay moment or should I call back later today?"</div>
+          </div>
+
+          <div class="lbl" style="margin-top:16px">Opening variant — tap to expand, rotate across calls</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+            <div class="opener-acc" id="oa-A">
+              <div class="opener-acc-head" onclick="togOpener('A')">
+                <div style="display:flex;align-items:center;gap:10px"><div class="opener-tag" style="margin-bottom:0">A</div><span style="font-size:13px;font-weight:600;color:var(--text2)">Outcome first</span></div>
+                <span id="oc-A" style="color:var(--text3);transition:transform .2s;display:inline-block">&#8964;</span>
+              </div>
+              <div id="ob-A" style="display:none;padding:0 14px 12px;border-top:1px solid var(--border)">
+                <div class="opener-text" style="margin-top:10px">"Hey, is this <span class="ph">[lead name]</span> from <span class="ph">[company]</span>? This is Shubham from Fynd. <span class="ph">[good time line]</span> We help retail brands turn more browsers into buyers using AI and we work with some of the biggest names in fashion and retail globally. I wanted to see if there is a fit here."</div>
+              </div>
+            </div>
+            <div class="opener-acc" id="oa-B">
+              <div class="opener-acc-head" onclick="togOpener('B')">
+                <div style="display:flex;align-items:center;gap:10px"><div class="opener-tag" style="margin-bottom:0">B</div><span style="font-size:13px;font-weight:600;color:var(--text2)">Conglomerate credibility</span></div>
+                <span id="oc-B" style="color:var(--text3);transition:transform .2s;display:inline-block">&#8964;</span>
+              </div>
+              <div id="ob-B" style="display:none;padding:0 14px 12px;border-top:1px solid var(--border)">
+                <div class="opener-text" style="margin-top:10px">"Hey, is this <span class="ph">[lead name]</span> from <span class="ph">[company]</span>? This is Shubham from Fynd. <span class="ph">[good time line]</span> We power the retail AI infrastructure for brands like Puma, Hugo Boss, and one of Asia's largest retail conglomerates operating thousands of stores across India in fashion, electronics, grocery, and lifestyle. We are now expanding into the UK and I think there is something relevant for you."</div>
+              </div>
+            </div>
+            <div class="opener-acc" id="oa-C">
+              <div class="opener-acc-head" onclick="togOpener('C')">
+                <div style="display:flex;align-items:center;gap:10px"><div class="opener-tag" style="margin-bottom:0">C</div><span style="font-size:13px;font-weight:600;color:var(--text2)">Challenge led</span></div>
+                <span id="oc-C" style="color:var(--text3);transition:transform .2s;display:inline-block">&#8964;</span>
+              </div>
+              <div id="ob-C" style="display:none;padding:0 14px 12px;border-top:1px solid var(--border)">
+                <div class="opener-text" style="margin-top:10px">"Hey, is this <span class="ph">[lead name]</span> from <span class="ph">[company]</span>? This is Shubham from Fynd. <span class="ph">[good time line]</span> Quick question before I go any further. Are you finding that driving conversion from your existing traffic is getting harder and more expensive? That is the exact problem we solve for retail brands globally."</div>
+              </div>
+            </div>
+            <div class="opener-acc" id="oa-D">
+              <div class="opener-acc-head" onclick="togOpener('D')">
+                <div style="display:flex;align-items:center;gap:10px"><div class="opener-tag" style="margin-bottom:0">D</div><span style="font-size:13px;font-weight:600;color:var(--text2)">Social proof heavy</span></div>
+                <span id="oc-D" style="color:var(--text3);transition:transform .2s;display:inline-block">&#8964;</span>
+              </div>
+              <div id="ob-D" style="display:none;padding:0 14px 12px;border-top:1px solid var(--border)">
+                <div class="opener-text" style="margin-top:10px">"Hey, is this <span class="ph">[lead name]</span> from <span class="ph">[company]</span>? This is Shubham from Fynd. <span class="ph">[good time line]</span> We work with Puma, Hugo Boss, Diesel, and one of Asia's largest retail groups spanning fashion, lifestyle, and grocery across India. We are bringing the same AI platform to the UK and I think the timing is right for a conversation."</div>
+              </div>
+            </div>
+            <div class="opener-acc" id="oa-E">
+              <div class="opener-acc-head" onclick="togOpener('E')">
+                <div style="display:flex;align-items:center;gap:10px"><div class="opener-tag" style="margin-bottom:0">E</div><span style="font-size:13px;font-weight:600;color:var(--text2)">Curiosity hook</span></div>
+                <span id="oc-E" style="color:var(--text3);transition:transform .2s;display:inline-block">&#8964;</span>
+              </div>
+              <div id="ob-E" style="display:none;padding:0 14px 12px;border-top:1px solid var(--border)">
+                <div class="opener-text" style="margin-top:10px">"Hey, is this <span class="ph">[lead name]</span> from <span class="ph">[company]</span>? This is Shubham from Fynd. <span class="ph">[good time line]</span> I will be very quick. We have built AI that some of the world's biggest retail brands now run their entire commerce operation on. I wanted to check if it is worth 5 minutes of your time."</div>
+              </div>
+            </div>
+            <div class="opener-acc" id="oa-F">
+              <div class="opener-acc-head" onclick="togOpener('F')">
+                <div style="display:flex;align-items:center;gap:10px"><div class="opener-tag" style="margin-bottom:0">F</div><span style="font-size:13px;font-weight:600;color:var(--text2)">UK expansion angle</span></div>
+                <span id="oc-F" style="color:var(--text3);transition:transform .2s;display:inline-block">&#8964;</span>
+              </div>
+              <div id="ob-F" style="display:none;padding:0 14px 12px;border-top:1px solid var(--border)">
+                <div class="opener-text" style="margin-top:10px">"Hey, is this <span class="ph">[lead name]</span> from <span class="ph">[company]</span>? This is Shubham from Fynd. <span class="ph">[good time line]</span> We have spent the last several years building AI for retail in India, UAE, and Indonesia, powering brands like Puma and Hugo Boss at scale. We are now in the UK and you are one of the first conversations I am having here."</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Discovery -->
+      <div class="stage" id="os2">
+        <div class="stage-head" onclick="togStage('os2')">
+          <div class="snum" id="on2">2</div>
+          <div class="stage-title">Discovery — one sharp question</div>
+          <div class="stage-timing">0:30 – 1:00</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ob2" style="display:none">
+          <div class="lbl">Script</div>
+          <div class="script">"Before I go any further, can I ask where the biggest gap is for you right now? Is it more on the customer experience side, so conversion, returns, personalisation, or more on the operational side, things like catalogue management, speed to publish, or cost of content?"</div>
+          <div class="lbl">They say — switch module and pitch</div>
+          <div class="branch-grid">
+            <div class="branch" onclick="setMod('cx');togStage('os3')">
+              <div class="bl bl-cx">CX signal</div>
+              <div class="bt">Conversion / returns</div>
+              <div class="bs">Switch to CX pitch below</div>
+            </div>
+            <div class="branch" onclick="setMod('ops');togStage('os3')">
+              <div class="bl bl-ops">Ops signal</div>
+              <div class="bt">Catalogue / speed</div>
+              <div class="bs">Switch to Ops pitch below</div>
+            </div>
+            <div class="branch" onclick="setMod('content');togStage('os3')">
+              <div class="bl bl-content">Content signal</div>
+              <div class="bt">Shoots / bandwidth</div>
+              <div class="bs">Switch to Content pitch</div>
+            </div>
+            <div class="branch" onclick="setMod('instore');togStage('os3')">
+              <div class="bl bl-instore">In-store signal</div>
+              <div class="bt">Staff / POS / shelf</div>
+              <div class="bs">Switch to In-store pitch</div>
+            </div>
+          </div>
+          <div class="lbl" style="margin-top:12px">If unsure</div>
+          <div class="tip">"No problem at all. Let me give you a very quick overview and you can tell me what resonates most." — then go to Inbound flow.</div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Pitch -->
+      <div class="stage" id="os3">
+        <div class="stage-head" onclick="togStage('os3')">
+          <div class="snum" id="on3">3</div>
+          <div class="stage-title">Pitch — <span id="pitch-mod-label">customer experience</span></div>
+          <div class="stage-timing">1:00 – 2:00</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ob3" style="display:none">
+
+          <div class="mod-block active" id="opitch-cx">
+            <div class="mod-badge mb-cx">Customer experience</div>
+            <div class="script">"What we do on the customer experience side is help shoppers feel confident before they buy, through AI powered virtual try-on and a personalised buying journey for every individual, not just segments. Brands like Hugo Boss and Puma use this to improve conversion and cut returns significantly. The outcome is more revenue from the same traffic."</div>
+            <div style="margin-top:6px"><span class="tag tag-cx">GlamAR</span><span class="tag tag-cx">Kaily</span><span class="tag tag-cx">AI shopping agent</span></div>
+          </div>
+
+          <div class="mod-block" id="opitch-ops">
+            <div class="mod-badge mb-ops">Operations</div>
+            <div class="script ops-border">"What we do on the operations side is automate your product data entirely. Titles, descriptions, tags, channel-specific distribution, all generated and kept accurate by AI. So instead of your team manually managing thousands of SKUs, they are reviewing, not creating. We work with one of Asia's largest retail conglomerates, thousands of stores across India spanning fashion, electronics, and grocery, and they run this at that scale. The outcome is faster go-live and far fewer catalogue errors."</div>
+            <div style="margin-top:6px"><span class="tag tag-ops">AI PIM</span><span class="tag tag-ops">OMS</span><span class="tag tag-ops">WMS</span></div>
+          </div>
+
+          <div class="mod-block" id="opitch-content">
+            <div class="mod-badge mb-content">Content & creative</div>
+            <div class="script content-border">"What we do on the content side is generate studio quality product photography and marketing creatives using AI, no physical shoot required. Your team gets the same output in a fraction of the time and cost. Brands using this are cutting shoot budgets significantly while publishing faster. The outcome is more content, less spend."</div>
+            <div style="margin-top:6px"><span class="tag tag-content">AI Photoshoot</span><span class="tag tag-content">Fynd Create</span></div>
+          </div>
+
+          <div class="mod-block" id="opitch-instore">
+            <div class="mod-badge mb-instore">In-store</div>
+            <div class="script instore-border">"What we do on the in-store side is give every associate real-time access to each customer's history, preferences, and AI driven recommendations, so every interaction is personalised, not generic. We also do autonomous shelf audits that catch out-of-stock and pricing gaps without any manual checks. The outcome is a higher basket value and fewer lost sales on the floor."</div>
+            <div style="margin-top:6px"><span class="tag tag-instore">POS</span><span class="tag tag-instore">Clienteling</span><span class="tag tag-instore">Shelf AI</span></div>
+          </div>
+
+          <div class="note-strip" style="margin-top:14px">Pause after the pitch. Let them respond. Do not fill the silence.</div>
+
+          <div class="lbl">Reaction</div>
+          <div class="branch-grid">
+            <div class="branch" onclick="togStage('os4')">
+              <div class="bl bl-yes">Interested</div>
+              <div class="bt">Move to qualification</div>
+              <div class="bs">Open Stage 4</div>
+            </div>
+            <div class="branch" onclick="togObj()">
+              <div class="bl bl-maybe">Hesitant</div>
+              <div class="bt">Handle objection</div>
+              <div class="bs">Expand below</div>
+            </div>
+            <div class="branch">
+              <div class="bl bl-no">Not interested</div>
+              <div class="bt">Graceful exit</div>
+              <div class="bs">"Totally fine. Who would be the right person for a conversation like this?"</div>
+            </div>
+          </div>
+
+          <div id="obj-block" style="display:none;margin-top:12px">
+            <div class="lbl">Objection handles — tap to expand</div>
+            <div class="obj-item">
+              <div class="obj-head" onclick="togObjItem(this)">
+                "We already have a solution for that."
+                <span>tap</span>
+              </div>
+              <div class="obj-body">"Most teams we work with did. They came to Fynd because it did not talk to the rest of their stack. Are you fully integrated across your ecommerce, POS, and catalogue today?"
+                <div class="obj-pivot">If yes: pivot to a different module. "In that case, what about on the [content / in-store / CX] side, is that equally sorted?"</div>
+              </div>
+            </div>
+            <div class="obj-item">
+              <div class="obj-head" onclick="togObjItem(this)">
+                "We have a team for that."
+                <span>tap</span>
+              </div>
+              <div class="obj-body">"Absolutely, and that is exactly the point. This is not about replacing your team. Hugo Boss still has a full team. They just get 10x more output on the repetitive work so they can focus on strategy. What does your team spend most of their time on right now?"</div>
+            </div>
+            <div class="obj-item">
+              <div class="obj-head" onclick="togObjItem(this)">
+                "Not heard of Fynd."
+                <span>tap</span>
+              </div>
+              <div class="obj-body">"Fair enough. We are better known in the markets we have been in longest. In India and UAE we power Puma, Hugo Boss, Diesel, and one of Asia's largest retail conglomerates. We are now in the UK and you would be among the first here to see it."</div>
+            </div>
+            <div class="obj-item">
+              <div class="obj-head" onclick="togObjItem(this)">
+                "Send me something over email."
+                <span>tap</span>
+              </div>
+              <div class="obj-body">"Of course. One quick question first so I send the right thing. Is the challenge more on the customer experience side or the operational side?"</div>
+            </div>
+            <div class="obj-item">
+              <div class="obj-head" onclick="togObjItem(this)">
+                "Budget is tight."
+                <span>tap</span>
+              </div>
+              <div class="obj-body">"I completely understand. Most conversations we have start exactly there. That is usually why brands look at what we do, because it reduces cost. Would it help to see specifically where the ROI lands for your situation?"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 4: Qualification -->
+      <div class="stage" id="os4">
+        <div class="stage-head" onclick="togStage('os4')">
+          <div class="snum" id="on4">4</div>
+          <div class="stage-title">Qualification — 2 questions</div>
+          <div class="stage-timing">2:00 – 3:00</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ob4" style="display:none">
+          <div class="mod-block active" id="oqual-cx">
+            <div class="lbl">Script</div>
+            <div class="script">"Two quick questions. What platform is your ecommerce on right now? And where in the funnel are you seeing the biggest drop, product page, cart, or checkout?"</div>
+          </div>
+          <div class="mod-block" id="oqual-ops">
+            <div class="lbl">Script</div>
+            <div class="script ops-border">"Two quick questions. How many SKUs are you managing across channels right now? And how long does it take to get a new product from shoot to live?"</div>
+          </div>
+          <div class="mod-block" id="oqual-content">
+            <div class="lbl">Script</div>
+            <div class="script content-border">"Two quick questions. How many product shoots are you running per quarter? And is your content production in-house, agency, or a mix of both?"</div>
+          </div>
+          <div class="mod-block" id="oqual-instore">
+            <div class="lbl">Script</div>
+            <div class="script instore-border">"Two quick questions. How many stores are you operating and what POS system are you currently on? And can your in-store team see online inventory and order history for walk-in customers today?"</div>
+          </div>
+          <div class="lbl" style="margin-top:10px">You are assessing</div>
+          <div class="tip">Scale, current stack, and the gap between where they are and what Fynd solves. This decides whether to go straight to a demo close or loop in a solutions person.</div>
+        </div>
+      </div>
+
+      <!-- Stage 5: Close -->
+      <div class="stage" id="os5">
+        <div class="stage-head" onclick="togStage('os5')">
+          <div class="snum" id="on5">5</div>
+          <div class="stage-title">Close — one specific next step</div>
+          <div class="stage-timing">3:00 – 4:00</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ob5" style="display:none">
+          <div class="lbl">Primary close</div>
+          <div class="script">"Based on what you have shared, I would love to show you exactly how this works in your context. It is a 20 minute demo, very specific to what you are trying to solve. Would Thursday or Friday work? I will bring someone from our solutions team."</div>
+          <div class="lbl" style="margin-top:10px">If they need sign-off</div>
+          <div class="script">"That makes total sense. Who else would be involved in a decision like this? Could you introduce me, or would it be easier for me to reach out to them directly?"</div>
+          <div class="lbl" style="margin-top:10px">If it is not the right time</div>
+          <div class="script">"Completely understand. When would be a better time to revisit this? Is Q3 more realistic for you? I would rather put something in the diary now so we do not lose touch."</div>
+          <div class="note-strip" style="margin-top:10px">Never leave on "I will send something over." A date or a name is a close. An email promise is not.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===================== INBOUND PAGE ===================== -->
+    <div class="page" id="page-inbound">
+      <div class="page-header">
+        <div>
+          <div class="page-title">What do you do? flow</div>
+          <div class="page-sub">Use when they ask about Fynd early. Overview first, then let them pull the thread.</div>
+        </div>
+        <div class="timer-badge" id="timer2" onclick="toggleTimer2()">0:00</div>
+      </div>
+
+      <!-- Stage 1: Overview -->
+      <div class="stage open" id="is1">
+        <div class="stage-head" onclick="togIStage('is1')">
+          <div class="snum active" id="in1">1</div>
+          <div class="stage-title">High level overview — 3 buckets</div>
+          <div class="stage-timing">0:30</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ib1">
+          <div class="lbl">Script</div>
+          <div class="script">"Great question. So Fynd is an AI platform built specifically for retail. We work across three areas. First, helping brands sell more, so things like virtual try-on, personalised shopping journeys, AI agents that guide customers through a purchase. Second, helping brands operate leaner, so automated product catalogues, order and inventory management, all synced across channels. And third, helping brands create faster, so AI generated product photography and marketing content without a physical shoot. Brands like Puma, Hugo Boss, and Diesel use us, and we also power one of Asia's largest retail conglomerates across thousands of stores in India spanning fashion, electronics, grocery, and lifestyle. Which of those three areas sounds most relevant to where you are right now?"</div>
+          <div class="lbl">They respond — open the matching module below</div>
+          <div class="branch-grid">
+            <div class="branch" onclick="setIMod('cx')">
+              <div class="bl bl-cx">Sell more</div>
+              <div class="bt">CX & conversion</div>
+              <div class="bs">Open Stage 2 CX</div>
+            </div>
+            <div class="branch" onclick="setIMod('ops')">
+              <div class="bl bl-ops">Operate leaner</div>
+              <div class="bt">Ops & catalogue</div>
+              <div class="bs">Open Stage 2 Ops</div>
+            </div>
+            <div class="branch" onclick="setIMod('content')">
+              <div class="bl bl-content">Create faster</div>
+              <div class="bt">Content & creative</div>
+              <div class="bs">Open Stage 2 Content</div>
+            </div>
+            <div class="branch" onclick="setIMod('instore')">
+              <div class="bl bl-instore">In-store</div>
+              <div class="bt">POS & floor ops</div>
+              <div class="bs">Open Stage 2 In-store</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 2: Module deep dive -->
+      <div class="stage" id="is2">
+        <div class="stage-head" onclick="togIStage('is2')">
+          <div class="snum" id="in2">2</div>
+          <div class="stage-title">Module deep dive — <span id="imod-label">select above</span></div>
+          <div class="stage-timing">1:00 – 2:00</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ib2" style="display:none">
+          <div id="imod-placeholder" class="tip">Tap a module in Stage 1 to load the script here.</div>
+
+          <div class="mod-block" id="ipitch-cx">
+            <div class="mod-badge mb-cx">Customer experience</div>
+            <div class="script">"So on the customer experience side, the core problem we solve is that shoppers hesitate because they cannot feel the product. We fix that with AI powered virtual try-on so they can see how something looks on them before they buy. On top of that we have an AI shopping agent that personalises the entire journey for every individual customer, not segments, every person. The outcome brands see is more conversion from the same traffic and fewer returns. Hugo Boss and Puma use this. Does that sound like a challenge you are facing?"</div>
+            <div class="lbl">Qualifying follow-up</div>
+            <div class="tip">What platform is your ecommerce on and where in the funnel are you seeing the biggest drop off?</div>
+          </div>
+
+          <div class="mod-block" id="ipitch-ops">
+            <div class="mod-badge mb-ops">Operations</div>
+            <div class="script ops-border">"So on the operations side, the core problem is that managing product data across multiple channels manually is slow and error prone. We automate that entirely. Titles, descriptions, tags, pricing, all generated and kept accurate by AI and distributed to every channel without your team touching it. We do the same for order and inventory management so everything is in sync. One of Asia's largest retail conglomerates runs this across thousands of stores in India. Does that resonate with where you are right now?"</div>
+            <div class="lbl">Qualifying follow-up</div>
+            <div class="tip">How many SKUs are you managing and how long does it take to get a new product from shoot to live today?</div>
+          </div>
+
+          <div class="mod-block" id="ipitch-content">
+            <div class="mod-badge mb-content">Content & creative</div>
+            <div class="script content-border">"So on the content side, the problem most brands face is that shoots are expensive, slow, and do not scale with how fast you need to launch. We generate studio quality product photography and marketing creatives using AI with no physical shoot involved. Your team still directs and approves, they just stop doing the production legwork. The outcome is more content at significantly lower cost and faster time to market. Is that something your team is fighting with right now?"</div>
+            <div class="lbl">Qualifying follow-up</div>
+            <div class="tip">How many product shoots are you running per quarter and is production in-house or agency?</div>
+          </div>
+
+          <div class="mod-block" id="ipitch-instore">
+            <div class="mod-badge mb-instore">In-store</div>
+            <div class="script instore-border">"So on the in-store side, the problem is that your floor staff have no visibility into who the customer is when they walk in. We change that. Every associate gets real-time access to each customer's purchase history, preferences, and AI driven recommendations so every conversation is relevant. We also do autonomous shelf audits that catch out-of-stock and pricing errors without anyone walking the floor manually. The outcome is a higher basket value and fewer lost sales. Is in-store performance something you are actively trying to move right now?"</div>
+            <div class="lbl">Qualifying follow-up</div>
+            <div class="tip">How many stores are you running and what POS system are you on today?</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 3: Rescue paths -->
+      <div class="stage" id="is3">
+        <div class="stage-head" onclick="togIStage('is3')">
+          <div class="snum" id="in3">3</div>
+          <div class="stage-title">Rescue paths — when they push back</div>
+          <div class="stage-timing">Any point</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ib3" style="display:none">
+          <div class="note-strip">Two pivots maximum. If two modules get a no, go to Rescue 5 and exit warm. Three attempts feels like pressure.</div>
+          <div style="margin-top:10px">
+            <div class="rescue-item">
+              <div class="rescue-head" onclick="togRescue(this)">
+                <div class="rescue-title">"We already have something for that."</div>
+                <div class="rescue-num">R1</div>
+              </div>
+              <div class="rescue-body">
+                <div class="script" style="margin-top:0">"Totally makes sense, a lot of brands we speak to do. Can I ask, is it fully integrated with the rest of your stack today? The reason I ask is that most teams we work with had a solution but it sat in a silo. If yours is joined up that is great, but if there are gaps that is usually where we can add the most."</div>
+                <div class="tip">If yes: "In that case, what about on the [content / in-store / CX] side, is that equally sorted?"</div>
+              </div>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-head" onclick="togRescue(this)">
+                <div class="rescue-title">"We have a team for that."</div>
+                <div class="rescue-num">R2</div>
+              </div>
+              <div class="rescue-body">
+                <div class="script" style="margin-top:0">"That is actually a good sign, it means you take this seriously. The teams we work with still have their people, they just have them working on the things that actually need human judgement rather than the production work. I am curious, what does your team spend most of their time on right now?"</div>
+                <div class="tip">Their answer reveals where the pain is. Use it to pivot to the relevant module.</div>
+              </div>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-head" onclick="togRescue(this)">
+                <div class="rescue-title">"Not a priority right now."</div>
+                <div class="rescue-num">R3</div>
+              </div>
+              <div class="rescue-body">
+                <div class="script" style="margin-top:0">"I completely respect that. Can I ask one thing before I let you go. Of the three areas I mentioned, sell more, operate leaner, create faster, which one is closest to something you will need to solve in the next six months? I am not trying to push a conversation you are not ready for. I just want to make sure I reach back out at the right time with the right thing."</div>
+                <div class="tip">Even a loose answer gives you a follow-up hook and a timing peg. Note it and call back then.</div>
+              </div>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-head" onclick="togRescue(this)">
+                <div class="rescue-title">"We are happy with how things are."</div>
+                <div class="rescue-num">R4</div>
+              </div>
+              <div class="rescue-body">
+                <div class="script" style="margin-top:0">"Good to hear. Just out of curiosity, when you look at your competitors right now, is there anything they are doing that you feel you need to close the gap on? I ask because most of the brands we work with came to us not because something was broken but because they saw a gap opening up."</div>
+                <div class="tip">Reframes from pain to competitive pressure. Often lands where "we are fine" did not.</div>
+              </div>
+            </div>
+            <div class="rescue-item">
+              <div class="rescue-head" onclick="togRescue(this)">
+                <div class="rescue-title">Complete disengagement — two failed pivots.</div>
+                <div class="rescue-num">R5</div>
+              </div>
+              <div class="rescue-body">
+                <div class="script" style="margin-top:0">"No problem at all, I genuinely appreciate your time. One last thing before I go. Is there anyone on your team who owns the digital or ecommerce side of things that it might be worth me having a quick conversation with? I am happy to reach out to them directly so I am not taking up any more of your time."</div>
+                <div class="tip">Exit warm. Even a no becomes a door if they point you somewhere else.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 4: Pivot rule -->
+      <div class="stage" id="is4">
+        <div class="stage-head" onclick="togIStage('is4')">
+          <div class="snum" id="in4">4</div>
+          <div class="stage-title">Pivot rule — when to try another module vs exit</div>
+          <div class="stage-timing">Judgement call</div>
+          <div class="chevron">&#8964;</div>
+        </div>
+        <div class="stage-body" id="ib4" style="display:none">
+          <div class="tip">You get two pivots maximum. If the first module gets a no, try one more area with a light touch. If that also gets a no, go to Rescue 5 and exit.</div>
+          <div class="lbl" style="margin-top:10px">How to pivot without sounding desperate</div>
+          <div class="script">"Fair enough on that one. Can I ask about something slightly different? On the [content / operations / in-store] side, is that an area that is on your radar at all or is that equally settled?"</div>
+          <div class="lbl" style="margin-top:10px">Signal that tells you to exit</div>
+          <div class="tip">One word answers. Long silences. "We are all sorted." After two of these, go to Rescue 5. A prospect who is not ready will remember you were not pushy. That is a future open door.</div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<script>
+var curMod = 'cx';
+var timer1 = null, t1sec = 0, timer1Running = false;
+var timer2 = null, t2sec = 0, timer2Running = false;
+
+function fmt(s){ return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60; }
+
+function toggleTimer(){
+  var el = document.getElementById('timer');
+  if(!timer1Running){
+    timer1 = setInterval(function(){ t1sec++; el.textContent=fmt(t1sec); },1000);
+    el.classList.add('running'); timer1Running=true;
+  } else {
+    clearInterval(timer1); el.classList.remove('running'); timer1Running=false;
+    if(t1sec>0 && confirm('Reset timer?')){ t1sec=0; el.textContent='0:00'; }
+  }
+}
+function toggleTimer2(){
+  var el = document.getElementById('timer2');
+  if(!timer2Running){
+    timer2 = setInterval(function(){ t2sec++; el.textContent=fmt(t2sec); },1000);
+    el.classList.add('running'); timer2Running=true;
+  } else {
+    clearInterval(timer2); el.classList.remove('running'); timer2Running=false;
+    if(t2sec>0 && confirm('Reset timer?')){ t2sec=0; el.textContent='0:00'; }
+  }
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('page-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('nb-'+id).classList.add('active');
+}
+
+function togStage(id){
+  var stage = document.getElementById(id);
+  var num = id.replace('os','');
+  var body = document.getElementById('ob'+num);
+  var nEl = document.getElementById('on'+num);
+  var isOpen = stage.classList.contains('open');
+  if(isOpen){
+    stage.classList.remove('open');
+    if(body) body.style.display='none';
+    if(nEl) nEl.className='snum';
+  } else {
+    stage.classList.add('open');
+    if(body) body.style.display='block';
+    if(nEl) nEl.className='snum active';
+  }
+}
+
+function togIStage(id){
+  var stage = document.getElementById(id);
+  var num = id.replace('is','');
+  var body = document.getElementById('ib'+num);
+  var nEl = document.getElementById('in'+num);
+  var isOpen = stage.classList.contains('open');
+  if(isOpen){
+    stage.classList.remove('open');
+    if(body) body.style.display='none';
+    if(nEl) nEl.className='snum';
+  } else {
+    stage.classList.add('open');
+    if(body) body.style.display='block';
+    if(nEl) nEl.className='snum active';
+  }
+}
+
+function setMod(m){
+  curMod = m;
+  var labels = {cx:'customer experience',ops:'operations & catalogue',content:'content & creative',instore:'in-store & POS'};
+  var el = document.getElementById('pitch-mod-label');
+  if(el) el.textContent = labels[m];
+  ['cx','ops','content','instore'].forEach(function(x){
+    var p = document.getElementById('opitch-'+x);
+    var q = document.getElementById('oqual-'+x);
+    if(p) p.className = x===m ? 'mod-block active' : 'mod-block';
+    if(q) q.className = x===m ? 'mod-block active' : 'mod-block';
+  });
+  document.querySelectorAll('.mod-pill').forEach(function(p){ p.classList.remove('on'); });
+  var mp = document.getElementById('mp-'+m);
+  if(mp) mp.classList.add('on');
+}
+
+function setIMod(m){
+  var labels = {cx:'customer experience',ops:'operations & catalogue',content:'content & creative',instore:'in-store & POS'};
+  var el = document.getElementById('imod-label');
+  if(el) el.textContent = labels[m];
+  var ph = document.getElementById('imod-placeholder');
+  if(ph) ph.style.display='none';
+  ['cx','ops','content','instore'].forEach(function(x){
+    var p = document.getElementById('ipitch-'+x);
+    if(p) p.className = x===m ? 'mod-block active' : 'mod-block';
+  });
+  togIStage('is2');
+}
+
+function togObj(){
+  var el = document.getElementById('obj-block');
+  el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function togObjItem(head){
+  var body = head.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+function togRescue(head){
+  var body = head.nextElementSibling;
+  body.classList.toggle('open');
+}
+
+function togOpener(v){
+  var body = document.getElementById('ob-'+v);
+  var acc = document.getElementById('oa-'+v);
+  var chev = document.getElementById('oc-'+v);
+  var isOpen = acc.classList.contains('open');
+  if(isOpen){
+    acc.classList.remove('open');
+    body.style.display='none';
+    chev.style.transform='none';
+  } else {
+    acc.classList.add('open');
+    body.style.display='block';
+    chev.style.transform='rotate(180deg)';
+  }
+}
+
+function selTime(el){
+  document.querySelectorAll('.time-chip').forEach(function(c){ c.classList.remove('selected'); });
+  el.classList.add('selected');
+}
+</script>
+</body>
+</html>
